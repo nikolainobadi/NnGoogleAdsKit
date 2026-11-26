@@ -1,6 +1,6 @@
 {
   "enabledPlugins": {
-    "NnGoogleAdsKit@nelix-swift-tools": true,
-    "NnTesting@nelix-swift-tools": true
+    "NnGoogleAdsKit@nn-swift-skills": true,
+    "NnTesting@nn-swift-skills": true
   }
 }
