@@ -8,7 +8,7 @@
       "name" : "NnGoogleAdsKit",
       "path" : ".",
       "skills" : [
-        "Skills/NnGoogleAdsKit"
+        "Skills/nn-google-ads-kit"
       ],
       "targetType" : "library"
     }

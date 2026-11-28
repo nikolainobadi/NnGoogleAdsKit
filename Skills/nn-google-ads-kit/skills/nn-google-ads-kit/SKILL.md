@@ -1,5 +1,5 @@
 ---
-name: NnGoogleAdsKit
+name: nn-google-ads-kit
 description: NnGoogleAdsKit Swift API reference for Google App Open Ads in SwiftUI. USE WHEN implementing app open ads, AdDelegate, loginAdThreshold, withAppOpenAds, Google Ads integration, ad display on login, SwiftUI ad view modifier, debugEnabled, troubleshooting ads not showing, ad debug logging, NnGoogleAdsUITestHelpers, handleAdTrackingAlert, TrackingAlertResponse, dismissing the tracking alert in UI tests.
 user-invocable: true
 ---
