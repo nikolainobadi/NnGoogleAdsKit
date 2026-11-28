@@ -24,7 +24,7 @@ Integrating Google App Open Ads with SwiftUI can be tedious and error-prone. `Nn
 Add `NnGoogleAdsKit` to your package dependencies:
 ```swift
 dependencies: [
-    .package(url: "https://github.com/nikolainobadi/NnGoogleAdsKit.git", from: "0.8.0")
+    .package(url: "https://github.com/nikolainobadi/NnGoogleAdsKit.git", from: "0.9.2")
 ]
 ```
 

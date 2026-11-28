@@ -22,7 +22,7 @@ Releases go through `nnex ship package <version>` (no `v` prefix — matches the
 convention). `.nnex/nnex.json` lists `Skills/nn-google-ads-kit` as this target's skill, so a release:
 
 1. writes the release version into the skill's `plugin.json`, then tags and publishes the package;
-2. adds or updates the `NnGoogleAdsKit` entry in the `nn-swift-skills` marketplace
+2. adds or updates the `nn-google-ads-kit` entry in the `nn-swift-skills` marketplace
    (`skillMarketplace` in `~/.nnex/nnex.json`) as a `git-subdir` source pinned to that tag.
 
 There is no tag-push workflow — `nnex` owns the marketplace bump. **Doc changes therefore reach
