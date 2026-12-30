@@ -9,6 +9,7 @@ final class AppOpenAdsENV: NSObject, ObservableObject {
     private let debugEnabled: Bool
 
     private(set) var isLoadingAd = false
+    private(set) var isShowingAd = false
     private(set) var didInitializeAds = false
     private(set) var nextAd: FullScreenAdInfo<AppOpenAd>?
 
@@ -66,8 +67,13 @@ extension AppOpenAdsENV {
             }
         }
 
+        guard !isShowingAd else {
+            log("An ad is already on screen, skipping ad display")
+            return
+        }
+
         if let adToDisplay = await getAdToDisplay() {
-            _ = adManager.presentAd(adToDisplay.ad)
+            presentAd(adToDisplay.ad)
         }
     }
 }
@@ -89,12 +95,14 @@ extension AppOpenAdsENV: FullScreenContentDelegate {
     
     func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
         log("Ad dismissed, clearing cached ad")
+        isShowingAd = false
         nextAd = nil
         delegate.adDidDismiss()
     }
 
     func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
         log("Ad failed to present: \(error.localizedDescription)")
+        isShowingAd = false
         nextAd = nil
         delegate.adFailedToPresent(error: error)
         Task { [weak self] in
@@ -106,6 +114,17 @@ extension AppOpenAdsENV: FullScreenContentDelegate {
 
 // MARK: - Private Methods
 private extension AppOpenAdsENV {
+    /// Presents the given ad and remembers that it's on screen.
+    /// - Parameter ad: The app open ad to present.
+    func presentAd(_ ad: AppOpenAd) {
+        // Set before presenting, because the SDK can report a failure during the call, which clears it.
+        isShowingAd = true
+
+        if !adManager.presentAd(ad) {
+            isShowingAd = false
+        }
+    }
+
     /// Retrieves an ad to display if available and not expired, otherwise loads a new ad.
     /// - Returns: A valid, non-expired ad if available, otherwise loads a new ad asynchronously.
     func getAdToDisplay() async -> FullScreenAdInfo<AppOpenAd>? {
