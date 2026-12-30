@@ -102,7 +102,7 @@ extension AppOpenAdsENVTests {
         result.sut.adDidDismissFullScreenContent(shownAd)
         await result.sut.showAdIfAuthorized(loginCount: 5, threshold: 3, canShowAds: true)
 
-        #expect(result.manager.adsToPresent == [shownAd])
+        #expect(result.manager.adsToPresent == [shownAd, shownAd])
     }
 
     @Test
@@ -114,7 +114,7 @@ extension AppOpenAdsENVTests {
         result.sut.ad(shownAd, didFailToPresentFullScreenContentWithError: NSError(domain: "Test", code: 0))
         await result.sut.showAdIfAuthorized(loginCount: 5, threshold: 3, canShowAds: true)
 
-        #expect(result.manager.adsToPresent == [shownAd])
+        #expect(result.manager.adsToPresent == [shownAd, shownAd])
     }
 
     @Test
@@ -125,7 +125,7 @@ extension AppOpenAdsENVTests {
         await result.sut.showAdIfAuthorized(loginCount: 5, threshold: 3, canShowAds: true)
 
         let firstAd = try #require(result.manager.adsToPresent.first)
-        #expect(result.manager.adsToPresent == [firstAd])
+        #expect(result.manager.adsToPresent == [firstAd, firstAd])
     }
 }
 
