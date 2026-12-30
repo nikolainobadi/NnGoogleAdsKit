@@ -91,11 +91,49 @@ extension AppOpenAdsENVTests {
     }
 }
 
+// MARK: - Consecutive Ads
+extension AppOpenAdsENVTests {
+    @Test
+    func `Shows another ad after the last one is dismissed`() async throws {
+        let result = makeSUT(didSetAuthStatus: true, loadsAd: true)
+
+        await result.sut.showAdIfAuthorized(loginCount: 5, threshold: 3, canShowAds: true)
+        let shownAd = try #require(result.manager.adsToPresent.first)
+        result.sut.adDidDismissFullScreenContent(shownAd)
+        await result.sut.showAdIfAuthorized(loginCount: 5, threshold: 3, canShowAds: true)
+
+        #expect(result.manager.adsToPresent == [shownAd])
+    }
+
+    @Test
+    func `Shows another ad after the last one fails to present`() async throws {
+        let result = makeSUT(didSetAuthStatus: true, loadsAd: true)
+
+        await result.sut.showAdIfAuthorized(loginCount: 5, threshold: 3, canShowAds: true)
+        let shownAd = try #require(result.manager.adsToPresent.first)
+        result.sut.ad(shownAd, didFailToPresentFullScreenContentWithError: NSError(domain: "Test", code: 0))
+        await result.sut.showAdIfAuthorized(loginCount: 5, threshold: 3, canShowAds: true)
+
+        #expect(result.manager.adsToPresent == [shownAd])
+    }
+
+    @Test
+    func `Tries another ad when the last one had nowhere to appear`() async throws {
+        let result = makeSUT(didSetAuthStatus: true, loadsAd: true, canPresentAds: false)
+
+        await result.sut.showAdIfAuthorized(loginCount: 5, threshold: 3, canShowAds: true)
+        await result.sut.showAdIfAuthorized(loginCount: 5, threshold: 3, canShowAds: true)
+
+        let firstAd = try #require(result.manager.adsToPresent.first)
+        #expect(result.manager.adsToPresent == [firstAd])
+    }
+}
+
 // MARK: - SUT
 private extension AppOpenAdsENVTests {
-    func makeSUT(adUnitId: String = "myAddUnitId", didSetAuthStatus: Bool = false, loadsAd: Bool = false, answersTrackingAlert: Bool = false, fileID: String = #fileID, filePath: String = #filePath, line: Int = #line, column: Int = #column) -> (sut: AppOpenAdsENV, delegate: MockDelegate, manager: MockManager) {
+    func makeSUT(adUnitId: String = "myAddUnitId", didSetAuthStatus: Bool = false, loadsAd: Bool = false, answersTrackingAlert: Bool = false, canPresentAds: Bool = true, fileID: String = #fileID, filePath: String = #filePath, line: Int = #line, column: Int = #column) -> (sut: AppOpenAdsENV, delegate: MockDelegate, manager: MockManager) {
         let delegate = MockDelegate(adUnitId: adUnitId)
-        let manager = MockManager(adToLoad: loadsAd ? MockAppOpenAd() : nil, didSetAuthStatus: didSetAuthStatus, answersTrackingAlert: answersTrackingAlert)
+        let manager = MockManager(adToLoad: loadsAd ? MockAppOpenAd() : nil, didSetAuthStatus: didSetAuthStatus, answersTrackingAlert: answersTrackingAlert, canPresentAds: canPresentAds)
         let sut = AppOpenAdsENV(delegate: delegate, adManager: manager)
         
         trackForMemoryLeaks(sut, fileID: fileID, filePath: filePath, line: line, column: column)
@@ -111,16 +149,18 @@ private extension AppOpenAdsENVTests {
     final class MockManager: AdService, @unchecked Sendable {
         private let adToLoad: AppOpenAd?
         private let answersTrackingAlert: Bool
+        private let canPresentAds: Bool
         private(set) var didSetAuthStatus: Bool
         private(set) var adsToPresent: [AppOpenAd] = []
         private(set) var unitIdToLoad: String?
         private(set) var didInitializeAds = false
         private(set) var didRequestTrackingAuth = false
         
-        init(adToLoad: AppOpenAd?, didSetAuthStatus: Bool, answersTrackingAlert: Bool) {
+        init(adToLoad: AppOpenAd?, didSetAuthStatus: Bool, answersTrackingAlert: Bool, canPresentAds: Bool) {
             self.adToLoad = adToLoad
             self.didSetAuthStatus = didSetAuthStatus
             self.answersTrackingAlert = answersTrackingAlert
+            self.canPresentAds = canPresentAds
         }
         
         func initializeMobileAds() {
@@ -143,7 +183,7 @@ private extension AppOpenAdsENVTests {
         @MainActor
         func presentAd(_ ad: AppOpenAd) -> Bool {
             adsToPresent.append(ad)
-            return true
+            return canPresentAds
         }
     }
     
