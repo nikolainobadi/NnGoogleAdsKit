@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Load and show an ad as soon as the tracking alert is answered, whichever answer is given, instead of waiting for the next login or return to the foreground
+- Show no second ad when a login or a return to the foreground happens while an ad is already on screen
+
 ## [0.9.2] - 2026-11-28
 
 ### Changed

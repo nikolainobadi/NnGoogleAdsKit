@@ -9,6 +9,7 @@ final class AppOpenAdsENV: NSObject, ObservableObject {
     private let debugEnabled: Bool
 
     private(set) var isLoadingAd = false
+    private(set) var isShowingAd = false
     private(set) var didInitializeAds = false
     private(set) var nextAd: FullScreenAdInfo<AppOpenAd>?
 
@@ -34,6 +35,8 @@ extension AppOpenAdsENV {
     /// This function ensures the ads are initialized and only shown if the `loginCount` is greater than the threshold,
     /// and if the delegate allows ads to be displayed.
     ///
+    /// If the tracking alert hasn't been answered yet, it's requested first, and the ad follows as soon as it's answered.
+    ///
     /// - Parameters:
     ///   - loginCount: The current login count.
     ///   - threshold: The number of logins required before starting ads.
@@ -54,13 +57,23 @@ extension AppOpenAdsENV {
             return
         }
 
-        if adManager.didSetAuthStatus {
-            if let adToDisplay = await getAdToDisplay() {
-                presentAd(ad: adToDisplay.ad)
-            }
-        } else {
+        if !adManager.didSetAuthStatus {
             log("Tracking authorization status not determined, requesting authorization")
             await adManager.requestTrackingAuthorization()
+
+            guard adManager.didSetAuthStatus else {
+                log("Tracking alert was not answered, skipping ad display")
+                return
+            }
+        }
+
+        guard !isShowingAd else {
+            log("An ad is already on screen, skipping ad display")
+            return
+        }
+
+        if let adToDisplay = await getAdToDisplay() {
+            presentAd(adToDisplay.ad)
         }
     }
 }
@@ -82,12 +95,14 @@ extension AppOpenAdsENV: FullScreenContentDelegate {
     
     func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
         log("Ad dismissed, clearing cached ad")
+        isShowingAd = false
         nextAd = nil
         delegate.adDidDismiss()
     }
 
     func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
         log("Ad failed to present: \(error.localizedDescription)")
+        isShowingAd = false
         nextAd = nil
         delegate.adFailedToPresent(error: error)
         Task { [weak self] in
@@ -97,24 +112,19 @@ extension AppOpenAdsENV: FullScreenContentDelegate {
 }
 
 
-// MARK: - MainActor
-@MainActor
-private extension AppOpenAdsENV {
-    /// Presents the given app open ad from the root view controller.
-    /// - Parameter ad: The app open ad to present.
-    func presentAd(ad: AppOpenAd) {
-        if let rootVC = UIApplication.shared.getTopViewController() {
-            log("Presenting ad from top view controller")
-            ad.present(from: rootVC)
-        } else {
-            log("Could not find a top view controller to present the ad")
-        }
-    }
-}
-
-
 // MARK: - Private Methods
 private extension AppOpenAdsENV {
+    /// Presents the given ad and remembers that it's on screen.
+    /// - Parameter ad: The app open ad to present.
+    func presentAd(_ ad: AppOpenAd) {
+        // Set before presenting, because the SDK can report a failure during the call, which clears it.
+        isShowingAd = true
+
+        if !adManager.presentAd(ad) {
+            isShowingAd = false
+        }
+    }
+
     /// Retrieves an ad to display if available and not expired, otherwise loads a new ad.
     /// - Returns: A valid, non-expired ad if available, otherwise loads a new ad asynchronously.
     func getAdToDisplay() async -> FullScreenAdInfo<AppOpenAd>? {
@@ -165,6 +175,10 @@ protocol AdService: Sendable {
     func initializeMobileAds()
     func requestTrackingAuthorization() async
     func loadAppOpenAd(unitId: String) async -> AppOpenAd?
+
+    /// Presents the given ad.
+    /// - Returns: Whether there was a view controller to present the ad from.
+    @MainActor func presentAd(_ ad: AppOpenAd) -> Bool
 }
 
 /// A protocol that defines the requirements for handling ad-related events in an app.

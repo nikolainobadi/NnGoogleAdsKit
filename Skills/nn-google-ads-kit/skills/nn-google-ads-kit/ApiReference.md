@@ -175,15 +175,18 @@ The internal `showAdIfAuthorized` method evaluates this sequence on every trigge
 1. `canShowAds == false` → **exit** (no SDK initialization, no ad)
 2. First eligible call → initializes Google Mobile Ads SDK (once per app lifetime)
 3. `loginCount <= loginAdThreshold` → **exit** (threshold not met)
-4. ATT status is `.notDetermined` → requests tracking authorization, then **exit** (no ad this invocation)
-5. ATT status is determined → loads ad (if none cached or cached ad expired), presents it
+4. ATT status is `.notDetermined` → requests tracking authorization and waits for the answer
+   - Answered, whichever answer is given → continues with step 5 in the same call
+   - Still `.notDetermined` (the alert wasn't answered) → **exit** (no ad is loaded, and the next trigger asks again)
+5. An ad is already on screen → **exit** (nothing is loaded or shown)
+6. Loads ad (if none cached or cached ad expired), presents it
 
 ### Dual Trigger Paths
 
 | Trigger | loginCount incremented? | When |
 |---------|------------------------|------|
 | Login (view re-appearance) | Yes, if `<= threshold` | After `isInitialLogin` flips to `false` on second+ appearance |
-| Foreground return | No | Every `scenePhase` transition to `.active` |
+| Foreground return | No | Every `scenePhase` transition to `.active`. Shows no ad while another is on screen; the next trigger after that ad is gone can show one |
 
 ### isInitialLogin State Machine
 
@@ -207,8 +210,8 @@ Logged events cover every step and exit of the decision tree above:
 
 | Layer | Logged events |
 |-------|---------------|
-| Flow | `canShowAds` exit, SDK init trigger, threshold exit (with counts), ATT request branch, cached-ad reuse, load start/success/failure, duplicate-load skip, presentation, missing top view controller, ad dismissal, failed-to-present (with error) |
-| SDK | Mobile Ads SDK start, ATT request + resulting status raw value, resolved ad unit id (shows the test-ID substitution in DEBUG builds) |
+| Flow | `canShowAds` exit, SDK init trigger, threshold exit (with counts), ATT request branch, unanswered-alert exit, ad-already-on-screen exit, cached-ad reuse, load start/success/failure, duplicate-load skip, ad dismissal, failed-to-present (with error) |
+| SDK | Mobile Ads SDK start, ATT request + resulting status raw value, resolved ad unit id (shows the test-ID substitution in DEBUG builds), presentation, missing top view controller |
 
 This makes `debugEnabled: true` the primary tool for diagnosing "why isn't my ad showing?" — the console output identifies exactly which decision-tree step exited.
 
@@ -283,7 +286,7 @@ app.handleAdTrackingAlert(.denyTracking)
 - **Set `canShowAds` to `false` for non-ad users** — When `canShowAds` is `false`, the Google Mobile Ads SDK is never initialized. This avoids unnecessary SDK overhead for users who purchased an ad-free tier.
 - **Persist `loginCount` with `@AppStorage`** — The login counter must survive app termination. Use `@AppStorage` or another persistence mechanism to avoid resetting the count.
 - **Only `adUnitId` is required on `AdDelegate`** — All five lifecycle callbacks default to no-ops. Only implement the ones you need (e.g., analytics tracking on impression).
-- **First ATT prompt consumes a trigger** — When the ATT dialog is shown (first eligible ad attempt), no ad displays on that invocation. The ad will show on the next trigger (foreground return or next login).
+- **The first ad follows the ATT alert** — The alert is requested on the first eligible ad attempt. As soon as the user answers it, with either "Allow" or "Ask App Not to Track", the same attempt loads and shows an ad, without waiting for another trigger. If the alert wasn't answered, no ad loads, and the next trigger (foreground return or next login) asks again.
 - **DEBUG builds ignore your `adUnitId`** — The Google test ad unit ID is hardcoded in debug builds. Your real ad unit is only used in release builds.
 - **Troubleshoot with `debugEnabled: true`** — Ad display is silent by default; the debug flag prints every decision-tree step and failure path with a `[NnGoogleAdsKit]` prefix. Turn it off (or just omit it) for production.
 - **Failed ad loads block future loads** — If a network ad load fails (returns nil), the internal `isLoadingAd` flag remains `true` for that instance's lifetime. Subsequent load attempts return nil immediately. This is mitigated by the view modifier creating a fresh `AppOpenAdsENV` on each `withAppOpenAds` call.

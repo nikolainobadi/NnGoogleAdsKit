@@ -35,6 +35,19 @@ final class GoogleAdsManager: AdService {
 
         return await AppOpenAd.loadAdOnMainThread(with: adId, request: .customInit(trackingAuthStatus: appTrackingAuthStatus))
     }
+
+    @MainActor
+    func presentAd(_ ad: AppOpenAd) -> Bool {
+        guard let topViewController = UIApplication.shared.getTopViewController() else {
+            log("Could not find a top view controller to present the ad")
+            return false
+        }
+
+        log("Presenting ad from top view controller")
+        ad.present(from: topViewController)
+
+        return true
+    }
 }
 
 
