@@ -34,6 +34,8 @@ extension AppOpenAdsENV {
     /// This function ensures the ads are initialized and only shown if the `loginCount` is greater than the threshold,
     /// and if the delegate allows ads to be displayed.
     ///
+    /// If the tracking alert hasn't been answered yet, it's requested first, and the ad follows as soon as it's answered.
+    ///
     /// - Parameters:
     ///   - loginCount: The current login count.
     ///   - threshold: The number of logins required before starting ads.
@@ -54,13 +56,18 @@ extension AppOpenAdsENV {
             return
         }
 
-        if adManager.didSetAuthStatus {
-            if let adToDisplay = await getAdToDisplay() {
-                presentAd(ad: adToDisplay.ad)
-            }
-        } else {
+        if !adManager.didSetAuthStatus {
             log("Tracking authorization status not determined, requesting authorization")
             await adManager.requestTrackingAuthorization()
+
+            guard adManager.didSetAuthStatus else {
+                log("Tracking alert was not answered, skipping ad display")
+                return
+            }
+        }
+
+        if let adToDisplay = await getAdToDisplay() {
+            _ = adManager.presentAd(adToDisplay.ad)
         }
     }
 }
@@ -92,22 +99,6 @@ extension AppOpenAdsENV: FullScreenContentDelegate {
         delegate.adFailedToPresent(error: error)
         Task { [weak self] in
             self?.nextAd = await self?.loadNextAd()
-        }
-    }
-}
-
-
-// MARK: - MainActor
-@MainActor
-private extension AppOpenAdsENV {
-    /// Presents the given app open ad from the root view controller.
-    /// - Parameter ad: The app open ad to present.
-    func presentAd(ad: AppOpenAd) {
-        if let rootVC = UIApplication.shared.getTopViewController() {
-            log("Presenting ad from top view controller")
-            ad.present(from: rootVC)
-        } else {
-            log("Could not find a top view controller to present the ad")
         }
     }
 }
@@ -165,6 +156,10 @@ protocol AdService: Sendable {
     func initializeMobileAds()
     func requestTrackingAuthorization() async
     func loadAppOpenAd(unitId: String) async -> AppOpenAd?
+
+    /// Presents the given ad.
+    /// - Returns: Whether there was a view controller to present the ad from.
+    @MainActor func presentAd(_ ad: AppOpenAd) -> Bool
 }
 
 /// A protocol that defines the requirements for handling ad-related events in an app.
