@@ -145,6 +145,8 @@ private extension AppOpenAdsENV {
         }
 
         isLoadingAd = true
+        defer { isLoadingAd = false }
+
         log("Loading next app open ad")
 
         guard let ad = await adManager.loadAppOpenAd(unitId: delegate.adUnitId) else {
@@ -154,7 +156,6 @@ private extension AppOpenAdsENV {
 
         log("App open ad loaded successfully")
         ad.fullScreenContentDelegate = self
-        isLoadingAd = false
 
         return .init(ad: ad)
     }
