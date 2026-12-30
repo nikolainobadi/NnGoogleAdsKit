@@ -1,6 +1,7 @@
 {
   "enabledPlugins": {
     "nn-google-ads-kit@nn-skills-marketplace": true,
+    "nn-architecture@nn-private-skills-marketplace": true,
     "nn-testing@nn-private-skills-marketplace": true,
     "nnass@nn-private-skills-marketplace": true
   }
