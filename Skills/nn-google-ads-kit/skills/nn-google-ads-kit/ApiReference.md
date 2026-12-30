@@ -246,7 +246,7 @@ public enum TrackingAlertResponse {
 
 ### Extension: XCUIApplication — handleAdTrackingAlert
 
-Dismisses the App Tracking Transparency alert (via Springboard) and then taps a "continue" element that your app shows after the ad flow.
+Dismisses the App Tracking Transparency alert (via Springboard) and then closes the Google test ad that follows. It taps "Continue to app" or "Skip ad", whichever the ad shows. Both texts belong to the ad, so your app doesn't have to add anything.
 
 ```swift
 extension XCUIApplication {
@@ -262,14 +262,16 @@ extension XCUIApplication {
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `response` | `TrackingAlertResponse` | Which ATT alert button to tap |
-| `continueButtonID` | `String` | Identifier/label looked up in `staticTexts` after the alert. Default: `"Continue to app"` |
+| `continueButtonID` | `String` | Identifier or label of the text that closes the ad. Default: `"Continue to app"`. A value you pass replaces that default, and `"Skip ad"` is always accepted too |
 | `alertTimeout` | `TimeInterval` | Seconds to wait for the ATT alert. Default: `3` |
-| `continueTimeout` | `TimeInterval` | Seconds to wait for the continue element. Default: `10` |
+| `continueTimeout` | `TimeInterval` | Seconds to wait for a text that closes the ad. Both texts share this one wait. Default: `10` |
 
 ### Behavior
 
-- **Missing alert is tolerated** — if no alert appears within `alertTimeout` (e.g. ATT already determined on that simulator), it skips straight to the continue step.
-- **Missing continue element fails the test** — it `XCTAssertTrue`s that the continue element exists, then taps it. Your app must expose a matching `staticTexts` element after the ad flow.
+- **Missing alert is tolerated** — if no alert appears within `alertTimeout` (e.g. ATT already determined on that simulator), it goes straight on to closing the ad.
+- **Duplicate alert buttons are tolerated** — if iOS lists the alert's button twice, it taps the first match.
+- **Either text closes the ad** — it taps the first `staticTexts` element whose identifier or label is `continueButtonID` or `"Skip ad"`. Which one the test ad shows varies, so you don't need a different `continueButtonID` for "Skip ad".
+- **No way to close the ad fails the test** — if neither text appears within `continueTimeout`, the test fails with "No way to close the ad was found". This also happens when no ad is shown.
 
 ### Usage Example
 
