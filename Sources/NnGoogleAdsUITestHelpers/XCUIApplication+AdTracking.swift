@@ -37,7 +37,7 @@ extension XCUIApplication {
             case .denyTracking: "Ask App Not to Track"
             case .allowTracking: "Allow"
             }
-            alert.scrollViews.buttons[buttonLabel].tap()
+            alert.buttons[buttonLabel].firstMatch.tap()
         }
 
         let continueButton = staticTexts[continueButtonID]
