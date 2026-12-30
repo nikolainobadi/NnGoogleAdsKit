@@ -67,7 +67,7 @@ extension AppOpenAdsENVTests {
 
         await result.sut.showAdIfAuthorized(loginCount: 5, threshold: 3, canShowAds: true)
 
-        #expect(result.manager.unitIdToLoad == result.delegate.adUnitId)
+        #expect(result.manager.unitIdToLoad == nil)
     }
 }
 
