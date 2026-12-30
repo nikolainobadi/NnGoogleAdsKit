@@ -140,11 +140,25 @@ extension AppOpenAdsENVTests {
     }
 }
 
+// MARK: - Failed Loads
+extension AppOpenAdsENVTests {
+    @Test
+    func `Shows an ad on the next attempt after one fails to load`() async throws {
+        let result = makeSUT(didSetAuthStatus: true, loadsAd: true, failsFirstLoad: true)
+
+        await result.sut.showAdIfAuthorized(loginCount: 5, threshold: 3, canShowAds: true)
+        await result.sut.showAdIfAuthorized(loginCount: 5, threshold: 3, canShowAds: true)
+
+        let first = try #require(result.manager.adsToPresent.first)
+        #expect(result.manager.adsToPresent == [first])
+    }
+}
+
 // MARK: - SUT
 private extension AppOpenAdsENVTests {
-    func makeSUT(adUnitId: String = "myAddUnitId", didSetAuthStatus: Bool = false, loadsAd: Bool = false, answersTrackingAlert: Bool = false, canPresentAds: Bool = true, fileID: String = #fileID, filePath: String = #filePath, line: Int = #line, column: Int = #column) -> (sut: AppOpenAdsENV, delegate: MockDelegate, manager: MockManager) {
+    func makeSUT(adUnitId: String = "myAddUnitId", didSetAuthStatus: Bool = false, loadsAd: Bool = false, answersTrackingAlert: Bool = false, canPresentAds: Bool = true, failsFirstLoad: Bool = false, fileID: String = #fileID, filePath: String = #filePath, line: Int = #line, column: Int = #column) -> (sut: AppOpenAdsENV, delegate: MockDelegate, manager: MockManager) {
         let delegate = MockDelegate(adUnitId: adUnitId)
-        let manager = MockManager(adToLoad: loadsAd ? MockAppOpenAd() : nil, didSetAuthStatus: didSetAuthStatus, answersTrackingAlert: answersTrackingAlert, canPresentAds: canPresentAds)
+        let manager = MockManager(adToLoad: loadsAd ? MockAppOpenAd() : nil, didSetAuthStatus: didSetAuthStatus, answersTrackingAlert: answersTrackingAlert, canPresentAds: canPresentAds, failsFirstLoad: failsFirstLoad)
         let sut = AppOpenAdsENV(delegate: delegate, adManager: manager)
         
         trackForMemoryLeaks(sut, fileID: fileID, filePath: filePath, line: line, column: column)
@@ -161,17 +175,19 @@ private extension AppOpenAdsENVTests {
         private let adToLoad: AppOpenAd?
         private let answersTrackingAlert: Bool
         private let canPresentAds: Bool
+        private let failsFirstLoad: Bool
         private(set) var didSetAuthStatus: Bool
         private(set) var adsToPresent: [AppOpenAd] = []
         private(set) var unitIdToLoad: String?
         private(set) var didInitializeAds = false
         private(set) var didRequestTrackingAuth = false
         
-        init(adToLoad: AppOpenAd?, didSetAuthStatus: Bool, answersTrackingAlert: Bool, canPresentAds: Bool) {
+        init(adToLoad: AppOpenAd?, didSetAuthStatus: Bool, answersTrackingAlert: Bool, canPresentAds: Bool, failsFirstLoad: Bool) {
             self.adToLoad = adToLoad
             self.didSetAuthStatus = didSetAuthStatus
             self.answersTrackingAlert = answersTrackingAlert
             self.canPresentAds = canPresentAds
+            self.failsFirstLoad = failsFirstLoad
         }
         
         func initializeMobileAds() {
@@ -187,8 +203,10 @@ private extension AppOpenAdsENVTests {
         }
         
         func loadAppOpenAd(unitId: String) async -> AppOpenAd? {
+            let isFirstLoad = unitIdToLoad == nil
             unitIdToLoad = unitId
-            return adToLoad
+
+            return failsFirstLoad && isFirstLoad ? nil : adToLoad
         }
 
         @MainActor
