@@ -9,7 +9,10 @@ public enum TrackingAlertResponse {
 }
 
 extension XCUIApplication {
-    /// Dismisses the iOS App Tracking Transparency alert and taps a "continue" button to proceed past an ad-gated screen.
+    /// Dismisses the iOS App Tracking Transparency alert, then closes the ad that follows.
+    ///
+    /// The ad is closed by tapping the first text that matches `continueButtonID` or `"Skip ad"`, whichever appears.
+    /// The test fails if neither appears within `continueTimeout`.
     ///
     /// Call this early in your UI test launch sequence when your app shows ads that trigger the tracking permission dialog.
     ///
@@ -21,9 +24,9 @@ extension XCUIApplication {
     ///
     /// - Parameters:
     ///   - response: The tracking alert action to take — either ``TrackingAlertResponse/denyTracking`` or ``TrackingAlertResponse/allowTracking``.
-    ///   - continueButtonID: The accessibility identifier of the button that appears after the ad loads. Defaults to `"Continue to app"`.
+    ///   - continueButtonID: The accessibility identifier or label of the text that closes the ad. Defaults to `"Continue to app"`. `"Skip ad"` is always accepted too.
     ///   - alertTimeout: Maximum time in seconds to wait for the tracking alert to appear. Defaults to `3`.
-    ///   - continueTimeout: Maximum time in seconds to wait for the continue button to appear after dismissing the alert. Defaults to `10`.
+    ///   - continueTimeout: Maximum time in seconds to wait for a text that closes the ad to appear. Defaults to `10`.
     public func handleAdTrackingAlert(
         _ response: TrackingAlertResponse,
         continueButtonID: String = "Continue to app",
@@ -40,8 +43,10 @@ extension XCUIApplication {
             alert.buttons[buttonLabel].firstMatch.tap()
         }
 
-        let continueButton = staticTexts[continueButtonID]
-        XCTAssertTrue(continueButton.waitForExistence(timeout: continueTimeout), "Continue button not found")
-        continueButton.tap()
+        let closingTexts = [continueButtonID, "Skip ad"]
+        let closesAd = NSPredicate(format: "identifier IN %@ OR label IN %@", closingTexts, closingTexts)
+        let closeAdText = staticTexts.matching(closesAd).firstMatch
+        XCTAssertTrue(closeAdText.waitForExistence(timeout: continueTimeout), "No way to close the ad was found")
+        closeAdText.tap()
     }
 }
