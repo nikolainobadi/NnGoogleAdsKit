@@ -59,6 +59,18 @@ final class AppOpenAdsENVTests {
     }
 }
 
+// MARK: - Tracking Alert
+extension AppOpenAdsENVTests {
+    @Test
+    func `Loads no ad while the tracking alert is unanswered`() async {
+        let result = makeSUT(didSetAuthStatus: false, loadsAd: true)
+
+        await result.sut.showAdIfAuthorized(loginCount: 5, threshold: 3, canShowAds: true)
+
+        #expect(result.manager.unitIdToLoad == result.delegate.adUnitId)
+    }
+}
+
 // MARK: - SUT
 private extension AppOpenAdsENVTests {
     func makeSUT(adUnitId: String = "myAddUnitId", didSetAuthStatus: Bool = false, loadsAd: Bool = false, fileID: String = #fileID, filePath: String = #filePath, line: Int = #line, column: Int = #column) -> (sut: AppOpenAdsENV, delegate: MockDelegate, manager: MockManager) {
