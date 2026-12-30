@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Load and show an ad as soon as the tracking alert is answered, whichever answer is given, instead of waiting for the next login or return to the foreground
 - Show no second ad when a login or a return to the foreground happens while an ad is already on screen
 - Load an ad again on the next login or return to the foreground after one fails to load, instead of showing no more ads until the app restarts
+- Tap the first matching button in `handleAdTrackingAlert` when iOS lists the tracking alert's button twice, instead of failing the UI test
+- Close test ads that say "Skip ad" as well as "Continue to app" in `handleAdTrackingAlert`, instead of failing the UI test
 
 ## [0.9.2] - 2026-11-28
 
