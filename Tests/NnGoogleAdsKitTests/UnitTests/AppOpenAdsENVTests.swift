@@ -127,6 +127,17 @@ extension AppOpenAdsENVTests {
         let firstAd = try #require(result.manager.adsToPresent.first)
         #expect(result.manager.adsToPresent == [firstAd, firstAd])
     }
+
+    @Test
+    func `Shows only one ad when the app becomes active while an ad is on screen`() async throws {
+        let result = makeSUT(didSetAuthStatus: true, loadsAd: true)
+
+        await result.sut.showAdIfAuthorized(loginCount: 5, threshold: 3, canShowAds: true)
+        await result.sut.showAdIfAuthorized(loginCount: 5, threshold: 3, canShowAds: true)
+
+        let shownAd = try #require(result.manager.adsToPresent.first)
+        #expect(result.manager.adsToPresent == [shownAd])
+    }
 }
 
 // MARK: - SUT
