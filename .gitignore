@@ -25,3 +25,4 @@ node_modules/
 serviceKey/
 otherFiles/
 .nnex/pending/
+.nnci/results/

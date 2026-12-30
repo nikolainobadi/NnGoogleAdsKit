@@ -1,0 +1,15 @@
+{
+  "jobs" : [
+    {
+      "destinations" : [
+        {
+          "arch" : "arm64",
+          "name" : "iPhone 18 Pro",
+          "platform" : "iOS Simulator"
+        }
+      ],
+      "name" : "NnGoogleAdsKit-Package",
+      "scheme" : "NnGoogleAdsKit-Package"
+    }
+  ]
+}
