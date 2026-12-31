@@ -24,7 +24,7 @@ Integrating Google App Open Ads with SwiftUI can be tedious and error-prone. `Nn
 Add `NnGoogleAdsKit` to your package dependencies:
 ```swift
 dependencies: [
-    .package(url: "https://github.com/nikolainobadi/NnGoogleAdsKit.git", from: "0.9.2")
+    .package(url: "https://github.com/nikolainobadi/NnGoogleAdsKit.git", from: "0.9.3")
 ]
 ```
 
@@ -76,6 +76,8 @@ In this example:
 - When the user logs in, `InAppView` is shown with the `withAppOpenAds` modifier applied, enabling the app open ads functionality.
 - `InAppView` remains visible as long as the user is logged in, making it an ideal place for the `withAppOpenAds` modifier to work reliably.
 - The `canShowAds` parameter is set based on whether the user is pro. Ads will only shown to non-pro users.
+
+When an app open ad is eligible to show and iOS prompts for tracking permission, the package attempts to load and present the ad as soon as the user answers, whether they allow or deny tracking. If the ad fails to load, the package retries on the next eligible login or when the app next becomes active and ads are eligible. If an ad is already on screen, the package skips the new presentation.
 
 #### Parameters
 - `loginCount`: A binding to the login count, which determines when ads should begin appearing.
@@ -149,7 +151,7 @@ Messages are prefixed with `[NnGoogleAdsKit]` and cover the full ad flow: SDK in
 
 ## UI Test Helpers
 
-`NnGoogleAdsUITestHelpers` provides a convenience method for handling the App Tracking Transparency alert in UI tests.
+`NnGoogleAdsUITestHelpers` provides `handleAdTrackingAlert` for UI tests that launch into a flow where an app open ad is expected. If the App Tracking Transparency alert appears, the helper taps the first button matching the requested response. It then looks for an ad dismissal control labeled “Continue to app” or “Skip ad” and fails the test if neither appears within `continueTimeout`. Pass `continueButtonID` to replace “Continue to app” with a custom accessibility identifier or label. “Skip ad” is also accepted with a custom value.
 
 ```swift
 import NnGoogleAdsUITestHelpers

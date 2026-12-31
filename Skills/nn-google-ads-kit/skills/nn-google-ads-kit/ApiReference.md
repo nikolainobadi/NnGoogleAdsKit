@@ -179,7 +179,8 @@ The internal `showAdIfAuthorized` method evaluates this sequence on every trigge
    - Answered, whichever answer is given → continues with step 5 in the same call
    - Still `.notDetermined` (the alert wasn't answered) → **exit** (no ad is loaded, and the next trigger asks again)
 5. An ad is already on screen → **exit** (nothing is loaded or shown)
-6. Loads ad (if none cached or cached ad expired), presents it
+6. Reuses a fresh cached ad or starts a load. If a load is already in progress and there is no fresh cached ad, the trigger skips the duplicate load. If the load fails, the next eligible trigger can try again.
+7. Presents the ad if a top view controller is available. If there is no presenter, a later eligible trigger can try again.
 
 ### Dual Trigger Paths
 
@@ -271,13 +272,19 @@ extension XCUIApplication {
 - **Missing alert is tolerated** — if no alert appears within `alertTimeout` (e.g. ATT already determined on that simulator), it goes straight on to closing the ad.
 - **Duplicate alert buttons are tolerated** — if iOS lists the alert's button twice, it taps the first match.
 - **Either text closes the ad** — it taps the first `staticTexts` element whose identifier or label is `continueButtonID` or `"Skip ad"`. Which one the test ad shows varies, so you don't need a different `continueButtonID` for "Skip ad".
-- **No way to close the ad fails the test** — if neither text appears within `continueTimeout`, the test fails with "No way to close the ad was found". This also happens when no ad is shown.
+- **Missing ad close text fails the test** — if neither text appears within `continueTimeout`, including when no ad is shown, the test fails with "No way to close the ad was found".
 
 ### Usage Example
 
+Use this in a UI test that expects a Google test ad. Configure the app so the tested flow enables ads (`canShowAds == true`) and reaches an ad trigger with `loginCount > loginAdThreshold`. If the trigger happens after launch, drive the app to that point before calling the helper.
+
 ```swift
+import XCTest
+import NnGoogleAdsUITestHelpers
+
 let app = XCUIApplication()
 app.launch()
+// This test's launch flow triggers an eligible app open ad.
 app.handleAdTrackingAlert(.denyTracking)
 ```
 
@@ -288,10 +295,10 @@ app.handleAdTrackingAlert(.denyTracking)
 - **Set `canShowAds` to `false` for non-ad users** — When `canShowAds` is `false`, the Google Mobile Ads SDK is never initialized. This avoids unnecessary SDK overhead for users who purchased an ad-free tier.
 - **Persist `loginCount` with `@AppStorage`** — The login counter must survive app termination. Use `@AppStorage` or another persistence mechanism to avoid resetting the count.
 - **Only `adUnitId` is required on `AdDelegate`** — All five lifecycle callbacks default to no-ops. Only implement the ones you need (e.g., analytics tracking on impression).
-- **The first ad follows the ATT alert** — The alert is requested on the first eligible ad attempt. As soon as the user answers it, with either "Allow" or "Ask App Not to Track", the same attempt loads and shows an ad, without waiting for another trigger. If the alert wasn't answered, no ad loads, and the next trigger (foreground return or next login) asks again.
+- **The same ad attempt continues after the ATT alert** — On the first eligible attempt, either "Allow" or "Ask App Not to Track" lets the attempt proceed to loading and presentation. If the status remains `.notDetermined`, the next eligible trigger requests authorization again.
 - **DEBUG builds ignore your `adUnitId`** — The Google test ad unit ID is hardcoded in debug builds. Your real ad unit is only used in release builds.
 - **Troubleshoot with `debugEnabled: true`** — Ad display is silent by default; the debug flag prints every decision-tree step and failure path with a `[NnGoogleAdsKit]` prefix. Turn it off (or just omit it) for production.
-- **A failed ad load is tried again on the next trigger** — If an ad fails to load (e.g., the device is offline), no ad is shown and no `AdDelegate` method is called. Nothing retries by itself: the next login or return to the foreground loads an ad again, without restarting the app. Only a trigger that arrives while a load is still running is skipped. With `debugEnabled: true`, the failure is logged as "Failed to load app open ad".
+- **A failed ad load can be retried on the next eligible trigger** — If an ad fails to load (e.g., the device is offline), the next eligible login or foreground return can retry. With `debugEnabled: true`, look for "Failed to load app open ad". `adFailedToPresent(error:)` is reserved for SDK presentation failures.
 - **`loginCount` is self-capping** — The counter only increments while `<= threshold`, reaching at most `threshold + 1`. It will not grow unbounded.
 - **Attach `.withAppOpenAds` to a persistent root view** — The modifier tracks login state and scene phase. Applying it to transient views (e.g., pushed navigation destinations) resets state incorrectly and causes unpredictable ad behavior.
-- **No ad if no key window** — If `UIApplication` has no foreground active key window (e.g., the app is backgrounded during the async ad load), the ad is silently dropped with no callback.
+- **Presentation requires a top view controller** — If the app is backgrounded during the async ad load and there is no foreground active key window, the attempt ends without a delegate callback. A later eligible trigger can try again.

@@ -25,6 +25,10 @@ convention). `.nnex/nnex.json` lists `Skills/nn-google-ads-kit` as this target's
 2. adds or updates the `nn-google-ads-kit` entry in the `nn-swift-skills` marketplace
    (`skillMarketplace` in `~/.nnex/nnex.json`) as a `git-subdir` source pinned to that tag.
 
+The release build and test command in `.nnex/nnex.json` is `nnci job run NnGoogleAdsKit-Package`.
+The job in `.nnci/nnci.json` uses the `NnGoogleAdsKit-Package` scheme on an arm64 iPhone 18 Pro
+simulator.
+
 There is no tag-push workflow — `nnex` owns the marketplace bump. **Doc changes therefore reach
 consumers on release, not on merge**: a correction merged to `main` is invisible until the next
 `nnex ship`. Tagging by hand skips step 2, and the marketplace keeps serving the previous

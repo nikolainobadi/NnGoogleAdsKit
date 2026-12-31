@@ -1,0 +1,13 @@
+{
+  "author" : {
+    "name" : "nikolainobadi"
+  },
+  "description" : "NnGoogleAdsKit Swift API reference for Google App Open Ads integration in SwiftUI.",
+  "interface" : {
+    "category" : "Productivity",
+    "displayName" : "nn-google-ads-kit"
+  },
+  "name" : "nn-google-ads-kit",
+  "skills" : "./skills/",
+  "version" : "0.9.3"
+}

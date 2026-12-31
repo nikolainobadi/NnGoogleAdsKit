@@ -24,9 +24,10 @@ SwiftUI wrapper for Google Mobile Ads App Open Ads with login-count-based displa
 - **AdDelegate protocol** — requires only `adUnitId: String`; all 5 lifecycle callbacks have default no-op implementations
 - **Login threshold** — ads only show after `loginCount > loginAdThreshold` (default: 3); set via `.loginAdThreshold(_:)` modifier
 - **Dual trigger paths** — ads trigger on login (with count increment) and on every foreground return (no increment)
+- **Tracking and retries** — either answer to the ATT alert lets the same ad attempt continue. A failed load can be retried on the next eligible trigger.
 - **DEBUG builds** — use Google's test ad unit ID regardless of the `adUnitId` you provide
 - **Debug logging** — pass `debugEnabled: true` to print `[NnGoogleAdsKit]`-prefixed ad lifecycle logs; completely silent by default
-- **UI tests** — `import NnGoogleAdsUITestHelpers`, then `app.handleAdTrackingAlert(.denyTracking)` dismisses the ATT alert and taps past the ad-gated screen
+- **UI tests that expect a test ad** — `import NnGoogleAdsUITestHelpers`, then call `app.handleAdTrackingAlert(.denyTracking)` after triggering an eligible ad attempt. The helper handles the ATT alert if present and looks for the ad's "Continue to app" or "Skip ad" text.
 
 ## Examples
 

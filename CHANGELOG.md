@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-30
+
 ### Fixed
 - Load and show an ad as soon as the tracking alert is answered, whichever answer is given, instead of waiting for the next login or return to the foreground
 - Show no second ad when a login or a return to the foreground happens while an ad is already on screen
@@ -86,7 +88,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `AdDelegate` protocol
 - `FullScreenAdInfo` model
 
-[Unreleased]: https://github.com/nikolainobadi/NnGoogleAdsKit/compare/0.9.2...HEAD
+[Unreleased]: https://github.com/nikolainobadi/NnGoogleAdsKit/compare/0.9.3...HEAD
+[0.9.3]: https://github.com/nikolainobadi/NnGoogleAdsKit/compare/0.9.2...0.9.3
 [0.9.2]: https://github.com/nikolainobadi/NnGoogleAdsKit/compare/0.9.1...0.9.2
 [0.9.1]: https://github.com/nikolainobadi/NnGoogleAdsKit/compare/0.9.0...0.9.1
 [0.9.0]: https://github.com/nikolainobadi/NnGoogleAdsKit/compare/v0.8.0...v0.9.0
