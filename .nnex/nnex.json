@@ -2,8 +2,7 @@
   "targets" : [
     {
       "buildAndTestCommands" : [
-        "xcodebuild build-for-testing -scheme NnGoogleAdsKit-Package -destination 'platform=iOS Simulator,name=iPhone 17' -skipMacroValidation",
-        "xcodebuild test-without-building -scheme NnGoogleAdsKit-Package -destination 'platform=iOS Simulator,name=iPhone 17' -skipMacroValidation"
+        "nnci job run NnGoogleAdsKit-Package"
       ],
       "name" : "NnGoogleAdsKit",
       "path" : ".",
